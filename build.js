@@ -1,10 +1,17 @@
 import { readFile, writeFile } from 'node:fs/promises';
 
 // Keep the preview portable: no server, import map, or CDN needed to open it.
-const sounds = {};
-for (const name of ['crown', 'bump', 'trip', 'peep']) {
-  sounds[name] = await readFile(`src/sounds/${name}.wav`, 'base64');
+async function soundBank(files) {
+  const entries = await Promise.all(files.map(async file => [
+    file.split('.')[0], await readFile(`src/sounds/${file}`, 'base64'),
+  ]));
+  return Object.fromEntries(entries);
 }
+const sounds = {
+  effects: await soundBank(['crown.wav', 'bump.wav', 'trip.wav', 'peep.wav', 'start.wav',
+    'finish.wav', 'gasp.wav', 'cheer.mp3', 'leap.wav']),
+  music: await soundBank(['parade.mp3', 'chase.mp3']),
+};
 const build = await Bun.build({
   entrypoints: ['src/main.js'],
   define: { __SOUND_BANK__: JSON.stringify(sounds) },

@@ -21,7 +21,6 @@ function mount(context) {
   const play = document.querySelector('#play');
   const actions = document.querySelector('#actions');
   const sleepy = document.querySelector('#sleepy');
-  const sound = document.querySelector('#sound');
   const sounds = createSounds(__SOUND_BANK__);
   const effects = document.createElement('canvas');
   effects.setAttribute('aria-hidden', 'true');
@@ -125,6 +124,7 @@ function mount(context) {
       timer.textContent = players[state.holder].label + ' 당첨!';
       play.textContent = '다시 뽑기';
       actions.hidden = false;
+      sounds.finish();
     }
     if (before !== state) playEvents(before, state, sounds.play);
     resultTime = Math.max(0, elapsed - DURATION);
@@ -150,25 +150,38 @@ function mount(context) {
     sounds.play('peep');
     if (idle) tick(now);
   });
-  sound.addEventListener('click', async () => {
-    if (sound.getAttribute('aria-pressed') === 'true') {
-      sounds.mute();
-      sound.setAttribute('aria-pressed', 'false');
-      sound.title = '효과음 켜기';
-      return;
-    }
-    sound.disabled = true;
-    try {
-      await sounds.enable();
-      sound.setAttribute('aria-pressed', 'true');
-      sound.title = '효과음 끄기';
-    } catch (error) {
-      sound.title = '효과음을 켤 수 없어요. 다시 시도해 주세요.';
-      console.warn('효과음 준비 실패', error);
-    } finally {
-      sound.disabled = false;
-    }
-  });
+
+  function syncMusic() {
+    if (document.hidden) return;
+    if (started !== null && state.time < DURATION) sounds.score('chase', state.time);
+    else sounds.score('parade', resultTime);
+  }
+
+  for (const button of document.querySelectorAll('[data-channel]')) {
+    const { channel } = button.dataset;
+    const label = button.getAttribute('aria-label');
+    button.addEventListener('click', async () => {
+      if (button.getAttribute('aria-pressed') === 'true') {
+        sounds.mute(channel);
+        button.setAttribute('aria-pressed', 'false');
+        button.title = label + ' 켜기';
+        return;
+      }
+      button.disabled = true;
+      try {
+        await sounds.enable(channel);
+        if (channel === 'music') syncMusic();
+        button.setAttribute('aria-pressed', 'true');
+        button.title = label + ' 끄기';
+      } catch (error) {
+        sounds.mute(channel);
+        button.title = label + ' 재생 실패. 다시 시도해 주세요.';
+        console.warn(label + ' 준비 실패', error);
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
 
   play.addEventListener('click', () => {
     if (actions.hidden) return;
@@ -180,16 +193,19 @@ function mount(context) {
       timer.className = 'result';
       timer.setAttribute('role', 'alert');
       timer.textContent = '추첨을 시작할 수 없어요. 다른 브라우저에서 시도해 주세요.';
+      syncMusic();
       paint();
       return;
     }
     actions.hidden = true;
     cancelAnimationFrame(frame);
     started = performance.now();
+    sounds.begin();
     tick(started);
   });
   mountEditor(() => roster, entries => {
     prepare(entries);
+    syncMusic();
     paint();
   });
   document.addEventListener('visibilitychange', () => {
@@ -198,13 +214,16 @@ function mount(context) {
       if (started === null && wokeAt === null) return;
       paused = performance.now();
       cancelAnimationFrame(frame);
-    } else if (paused !== null) {
+      return;
+    }
+    if (paused !== null) {
       const gap = performance.now() - paused;
       if (started !== null) started += gap;
       if (wokeAt !== null) wokeAt += gap;
       paused = null;
       frame = requestAnimationFrame(tick);
     }
+    syncMusic();
   });
 
   function resize() {

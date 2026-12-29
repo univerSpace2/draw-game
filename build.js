@@ -1,4 +1,5 @@
 import { readFile, writeFile } from 'node:fs/promises';
+import { publishedPage, sitemap } from './site.js';
 
 // Keep the preview portable: no server, import map, or CDN needed to open it.
 async function soundBank(files) {
@@ -32,10 +33,9 @@ const code = `/*!\n${license}*/\n${bundle}`;
 await writeFile('src/preview.bundle.js', code);
 const game = page.replace('<script src="preview.bundle.js"></script>', () =>
   `<script>${code.replaceAll(/<\/script/gi, '<\\/script')}</script>`);
-// Pages is served under /draw-game/. Leave the fallback video out of the initial HTML.
-await writeFile('index.html', game
-  .replace('../preview.png', './preview.png')
-  .replace('../preview.mp4', './preview.mp4'));
+const config = JSON.parse(await readFile('site.config.json', 'utf8'));
+await writeFile('index.html', publishedPage(game, config));
+await writeFile('sitemap.xml', sitemap);
 await writeFile('preview.html', game
   .replace('../preview.png', `data:image/png;base64,${still}`)
   .replace('../preview.mp4', `data:video/mp4;base64,${demo}`));

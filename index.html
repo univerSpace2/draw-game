@@ -4,17 +4,47 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; media-src 'self' data:; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
-  <title>내꺼야! · 8초 왕관 쟁탈전</title>
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <title>내꺼야! 8초 랜덤 뽑기 게임 | 점심 메뉴·당번 정하기</title>
+  <meta name="description" content="점심 메뉴부터 오늘의 당번까지, 후보를 2~8개 입력하고 랜덤으로 하나를 뽑아 보세요. 귀여운 동물들이 8초 동안 왕관을 뺏고 뺏기며 당첨자를 공개해요.">
+  <link rel="canonical" href="https://universpace2.github.io/draw-game/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:title" content="내꺼야! 8초 랜덤 뽑기 게임 | 점심 메뉴·당번 정하기">
+  <meta property="og:description" content="점심 메뉴부터 오늘의 당번까지, 후보를 2~8개 입력하고 랜덤으로 하나를 뽑아 보세요. 귀여운 동물들이 8초 동안 왕관을 뺏고 뺏기며 당첨자를 공개해요.">
+  <meta property="og:url" content="https://universpace2.github.io/draw-game/">
+  <meta property="og:image" content="https://universpace2.github.io/draw-game/preview.png">
+  <meta property="og:image:alt" content="운동장에서 동물들이 왕관을 두고 다투는 내꺼야! 게임 화면">
+  <meta name="twitter:card" content="summary_large_image">
   <style>
     * { box-sizing: border-box }
     body {
-      margin: 0; height: 100dvh; display: grid; place-items: center;
-      background: #e0f2d7; color: #273440;
+      margin: 0; background: #e0f2d7; color: #273440;
       font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
     }
-    main {
-      position: relative; width: min(100vw, 177.77778dvh); aspect-ratio: 16/9;
+    #screen { height: 100dvh; display: flex; flex-direction: column }
+    main { flex: 1; container: field / size; display: grid; place-items: center; grid-template-columns: 100% }
+    #arena {
+      position: relative; width: min(100%, 177.77778cqh); aspect-ratio: 16/9;
       container-type: inline-size; user-select: none; -webkit-user-select: none;
+    }
+    #guide {
+      max-width: 660px; margin: 0 auto; padding: 32px 24px 56px;
+      line-height: 1.75; word-break: keep-all; text-wrap: pretty;
+    }
+    #guide h1 { margin: 0; font-size: clamp(22px, 4vw, 30px); letter-spacing: -.05em }
+    #guide p { margin: 10px 0 18px }
+    #guide a, #statistics a { color: #185d50; font-weight: 700; text-underline-offset: 3px }
+    #statistics {
+      padding: 14px 20px; font-size: 14px; text-align: center;
+      background: #fffdf3; line-height: 1.6; word-break: keep-all;
+    }
+    #statistics p { margin: 0 auto 8px; max-width: 650px }
+    #statistics button { background: #e0f2d7; padding: 8px 18px; margin: 0 4px }
+    #statistics button[aria-pressed="true"] { color: white; background: #287766 }
+    @media (orientation: portrait) {
+      #screen { height: max(60dvh, 56.25vw + 120px) }
+      #screen:has(#statistics) { height: max(78dvh, 56.25vw + 230px) }
     }
     #demo video { display: block; width: 100%; aspect-ratio: 16/9 }
     #demo span {
@@ -24,7 +54,7 @@
     #stage { position: absolute; inset: 0; visibility: hidden }
     main.live #stage { visibility: visible }
     main.live #demo { visibility: hidden }
-    canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab }
+    canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab }
     canvas:active { cursor: grabbing }
     #timer, .name { position: absolute; pointer-events: none }
     #timer {
@@ -117,7 +147,7 @@
     }
     dialog::backdrop { background: #172e456b; backdrop-filter: blur(4px) }
     .row { display: flex; justify-content: space-between; align-items: center; gap: 10px }
-    h1 { margin: 0; font-size: 23px; letter-spacing: -.04em }
+    #editTitle { margin: 0; font-size: 23px; letter-spacing: -.04em }
     #count { padding: 5px 12px; border-radius: 20px; background: #ffdf66; font-weight: 800 }
     #hint { color: #566874; font-size: 14px; line-height: 1.55; margin: 12px 0 }
     #items {
@@ -140,57 +170,71 @@
       .name { font-size: 2cqw }
       #timer.result { font-size: 3cqw }
     }
-    @media (max-height: 440px) {
+    @container field (orientation: landscape) and (max-height: 450px) {
       #actions:not([hidden]) { bottom: 2%; left: auto; right: 2%; transform: none }
       #audio { left: 2%; right: auto }
+    }
+    @media (max-height: 440px) {
       dialog { padding: 16px 22px }
       #items { height: 30dvh }
     }
   </style>
 </head>
 <body>
-  <main aria-label="내꺼야! 8초 왕관 쟁탈전">
-    <div id="demo">
-      <video controls muted playsinline preload="none" poster="./preview.png"
-             src="./preview.mp4" aria-label="왕관 쟁탈전 예시 영상"></video>
-      <span>예시 영상 · 직접 뽑으려면 브라우저에서 열어 주세요</span>
-    </div>
-    <div id="stage">
-      <canvas aria-label="병아리 응원단과 함께하는 운동회 왕관 쟁탈전. 좌우로 드래그하면 시점이 바뀝니다."></canvas>
-      <button id="sleepy" type="button" aria-label="졸고 있는 병아리 깨우기"></button>
-      <div id="audio" role="group" aria-label="소리 설정">
-        <button id="music" type="button" data-channel="music" aria-label="배경음악" aria-pressed="false" title="배경음악 켜기">
-          <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M8 17V6l12-3v3L8 9M20 5v9" fill="none"/>
-            <ellipse cx="5.5" cy="18" rx="2.8" ry="2.25"/><ellipse cx="17.5" cy="15" rx="2.8" ry="2.25"/>
-            <g class="cross"><path d="M3 3l18 18" stroke="#fffdf3" stroke-width="5"/><path d="M3 3l18 18"/></g>
-          </svg>
-          <span>음악</span>
-        </button>
-        <button id="sound" type="button" data-channel="effects" aria-label="효과음" aria-pressed="false" title="효과음 켜기">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/>
-            <path class="cross" d="m16 9 6 6m0-6-6 6"/>
-            <path class="waves" d="M16 9a4.6 4.6 0 0 1 0 6m3-9a8.8 8.8 0 0 1 0 12"/>
-          </svg>
-          <span>효과음</span>
-        </button>
+  <div id="screen">
+    <main aria-label="내꺼야! 8초 왕관 쟁탈전">
+      <div id="arena" data-nosnippet>
+        <div id="demo">
+          <video controls muted playsinline preload="none" poster="./preview.png"
+                 src="./preview.mp4" aria-label="왕관 쟁탈전 예시 영상"></video>
+          <span>예시 영상 · 직접 뽑으려면 브라우저에서 열어 주세요</span>
+        </div>
+        <div id="stage">
+          <canvas aria-label="병아리 응원단과 함께하는 운동회 왕관 쟁탈전. 좌우로 드래그하면 시점이 바뀝니다."></canvas>
+          <button id="sleepy" type="button" aria-label="졸고 있는 병아리 깨우기"></button>
+          <div id="audio" role="group" aria-label="소리 설정">
+            <button id="music" type="button" data-channel="music" aria-label="배경음악" aria-pressed="false" title="배경음악 켜기">
+              <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M8 17V6l12-3v3L8 9M20 5v9" fill="none"/>
+                <ellipse cx="5.5" cy="18" rx="2.8" ry="2.25"/><ellipse cx="17.5" cy="15" rx="2.8" ry="2.25"/>
+                <g class="cross"><path d="M3 3l18 18" stroke="#fffdf3" stroke-width="5"/><path d="M3 3l18 18"/></g>
+              </svg>
+              <span>음악</span>
+            </button>
+            <button id="sound" type="button" data-channel="effects" aria-label="효과음" aria-pressed="false" title="효과음 켜기">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/>
+                <path class="cross" d="m16 9 6 6m0-6-6 6"/>
+                <path class="waves" d="M16 9a4.6 4.6 0 0 1 0 6m3-9a8.8 8.8 0 0 1 0 12"/>
+              </svg>
+              <span>효과음</span>
+            </button>
+          </div>
+          <div id="timer" role="timer">8.0</div>
+          <div id="actions">
+            <button id="edit" type="button" aria-haspopup="dialog">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true">
+                <path d="M2 4h.2M2 10h.2M2 16h.2M7 4h11M7 10h11M7 16h11"/>
+              </svg>항목 설정
+            </button>
+            <button id="play" type="button">뽑기 시작</button>
+          </div>
+        </div>
       </div>
-      <div id="timer" role="timer">8.0</div>
-      <div id="actions">
-        <button id="edit" type="button" aria-haspopup="dialog">
-          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true">
-            <path d="M2 4h.2M2 10h.2M2 16h.2M7 4h11M7 10h11M7 16h11"/>
-          </svg>항목 설정
-        </button>
-        <button id="play" type="button">뽑기 시작</button>
-      </div>
-    </div>
-  </main>
+    </main>
+  </div>
+  <section id="guide" aria-labelledby="gameTitle">
+    <h1 id="gameTitle">내꺼야! 8초 랜덤 뽑기 게임</h1>
+    <p>오늘 점심은 피자일까요, 국밥일까요? 메뉴를 고르거나 청소 당번을 정할 때 동물들의 왕관 쟁탈전으로 하나를 뽑아 보세요.</p>
+    <p><strong>항목 설정</strong>에서 메뉴나 이름을 2~8개 입력하세요. 쉼표나 줄바꿈으로 구분한 뒤 <strong>적용하기</strong>를 누르면 동물마다 이름표가 붙어요.</p>
+    <p><strong>뽑기 시작</strong>을 누르면 동물들이 8초 동안 왕관을 뺏고 뺏겨요. 시간이 끝났을 때 왕관을 쓴 동물이 당첨!</p>
+    <p>모든 항목의 당첨 확률은 같아요. 입력한 이름과 당첨 결과는 서버로 보내지 않아요.</p>
+    <a href="#screen">경기장으로 돌아가기 ↑</a>
+  </section>
   <dialog id="editor" aria-labelledby="editTitle">
     <form>
       <div class="row">
-        <h1 id="editTitle"><label for="items">항목 설정</label></h1>
+        <h2 id="editTitle"><label for="items">항목 설정</label></h2>
         <output id="count" for="items"></output>
       </div>
       <p id="hint">2~8개를 줄바꿈이나 쉼표로 구분해 주세요.<br>한 항목당 최대 12자까지 쓸 수 있어요.</p>

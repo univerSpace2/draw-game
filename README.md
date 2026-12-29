@@ -24,4 +24,13 @@ npm run build
 
 ## 배포
 
-GitHub Pages는 `main` 브랜치의 루트에서 서비스됩니다. 빌드로 생성한 `index.html`을 소스와 함께 커밋하고 푸시하세요. 웹 버전은 `preview.png`와 `preview.mp4`를 상대 경로로 참조합니다.
+GitHub Pages는 `main` 브랜치의 루트에서 서비스됩니다. 빌드로 생성한 `index.html`과 `sitemap.xml`을 소스와 함께 커밋하고 푸시하세요. 웹 버전은 `preview.png`와 `preview.mp4`를 상대 경로로 참조합니다.
+
+## 구글 검색과 방문 통계 설정
+
+두 설정은 서로 독립적입니다. `site.config.json`에는 아래의 공개 값만 넣고 비밀번호나 API 키는 넣지 마세요. 값을 바꾼 뒤에는 `npm run build`와 `npm test`를 실행하고 다시 배포하세요.
+
+1. **검색 노출·클릭**: [Search Console](https://search.google.com/search-console/welcome)에서 **URL 접두사**로 `https://universpace2.github.io/draw-game/`을 추가합니다. [HTML 태그 확인 방법](https://support.google.com/webmasters/answer/9008080?hl=ko)에서 받은 메타 태그의 `content` 값만 `googleSiteVerification`에 넣습니다. 배포 후 소유권을 확인하고 [사이트맵](https://universpace2.github.io/draw-game/sitemap.xml)을 제출합니다. **URL 검사 → 색인 생성 요청**으로 게임 주소를 제출하세요. 소유권 확인 후에도 인증 값은 유지합니다.
+2. **방문자 수·유입 경로**: [Google Analytics](https://analytics.google.com/)에서 [GA4 속성과 웹 데이터 스트림](https://support.google.com/analytics/answer/9304153?hl=ko)을 만듭니다. 방문 통계에 불필요한 양식 상호작용 등이 자동 수집되지 않도록 **향상된 측정**을 끄세요. 웹 스트림의 `G-`로 시작하는 측정 ID를 `gaMeasurementId`에 넣습니다. 배포 후 게임에서 방문 통계를 허용하고 **보고서 → 실시간**에서 확인하세요.
+
+측정 ID가 비어 있으면 통계 스크립트가 포함되지 않습니다. 설정한 경우에도 공개 게임에서 방문자가 허용한 후에만 Google 태그를 불러옵니다. 선택은 브라우저에 저장되며 페이지 아래에서 바꿀 수 있습니다. 통계에는 동의한 방문만 반영되며, 게임은 입력 항목이나 당첨 결과를 통계 이벤트로 보내지 않습니다.

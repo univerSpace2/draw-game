@@ -1,0 +1,12 @@
+{
+  "name": "draw-game-preview",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun run build.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  }
+}

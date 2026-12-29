@@ -1,0 +1,8 @@
+node_modules/
+src/preview.bundle.js
+.sound/
+.DS_Store
+.env
+.env.*
+/preview.html
+/preview-v1.html

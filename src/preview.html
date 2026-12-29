@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; media-src 'self' data:; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+  <title>내꺼야! · 8초 왕관 쟁탈전</title>
+  <style>
+    * { box-sizing: border-box }
+    body {
+      margin: 0; height: 100dvh; display: grid; place-items: center;
+      background: #e0f2d7; color: #273440;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    }
+    main {
+      position: relative; width: min(100vw, 177.77778dvh); aspect-ratio: 16/9;
+      container-type: inline-size; user-select: none; -webkit-user-select: none;
+    }
+    #demo video { display: block; width: 100%; aspect-ratio: 16/9 }
+    #demo span {
+      position: absolute; top: 3%; left: 2%; pointer-events: none; padding: .4em .8em;
+      border-radius: 1em; background: #ffffffdf; font-size: max(11px, 1.24cqw);
+    }
+    #stage { position: absolute; inset: 0; visibility: hidden }
+    main.live #stage { visibility: visible }
+    main.live #demo { visibility: hidden }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab }
+    canvas:active { cursor: grabbing }
+    #timer, .name { position: absolute; pointer-events: none }
+    #timer {
+      display: flex; align-items: center; gap: .62cqw; left: 50%; top: 2.9%;
+      transform: translateX(-50%); font: 800 3.65cqw/1 system-ui, sans-serif;
+      letter-spacing: -.055em; font-variant-numeric: tabular-nums;
+      background: #fffdf3; padding: .36cqw 1.1cqw .47cqw;
+      border-radius: 3cqw; box-shadow: 0 .24cqw 0 #86483226;
+    }
+    #timer::before {
+      content: ""; width: 1.7cqw; height: 1.7cqw; border-radius: 50%;
+      background: conic-gradient(#ff684f var(--left, 100%), #27344026 0);
+      mask: radial-gradient(circle, transparent 44%, #000 47%);
+      -webkit-mask: radial-gradient(circle, transparent 44%, #000 47%);
+    }
+    .name {
+      transform: translate(-50%, -100%); padding: .35cqw .76cqw .38cqw;
+      border-radius: 2cqw; background: #ffffffed;
+      font-size: 1.48cqw; font-weight: 800; line-height: 1.15; letter-spacing: -.035em;
+      white-space: nowrap; box-shadow: 0 .15cqw .4cqw #40597112;
+      max-width: 13cqw; overflow: hidden; text-overflow: ellipsis;
+    }
+    #timer.urgent { color: #e44539 }
+    #timer.result {
+      font-size: 2.35cqw; padding: .72cqw 1.4cqw;
+      border-radius: 2.5cqw; background: #ffda55; color: #47321b;
+      white-space: nowrap; max-width: 82cqw;
+    }
+    #timer.result::before { display: none }
+    #timer[role="alert"] { font-size: 1.95cqw; white-space: normal; text-align: center }
+    .holder { background: #ffda55; color: #47321b; z-index: 1; overflow: visible; max-width: none }
+    .holder::after {
+      content: ""; position: absolute; left: 50%; bottom: -.32cqw;
+      width: .76cqw; height: .76cqw; transform: translateX(-50%) rotate(45deg);
+      background: inherit; border-bottom-right-radius: .16cqw;
+    }
+    #actions:not([hidden]) {
+      position: absolute; z-index: 2; bottom: 2.2%; left: 50%;
+      transform: translateX(-50%); display: flex; gap: .8cqw;
+    }
+    button {
+      border: 0; border-radius: 3em; cursor: pointer; font: inherit;
+      font-weight: 800; white-space: nowrap; color: inherit;
+    }
+    #sleepy, #sound {
+      position: absolute; padding: 0; border-radius: 50%; aspect-ratio: 1;
+      touch-action: manipulation;
+    }
+    #sleepy {
+      background: transparent; transform: translate(-50%, -50%);
+      width: max(24px, 4.6cqw); -webkit-tap-highlight-color: transparent;
+    }
+    #sound {
+      bottom: 2.2%; right: 1.6%; z-index: 2; display: grid; place-items: center;
+      width: clamp(36px, 3.95cqw, 64px); background: #fffdf3; color: #374858;
+      box-shadow: 0 .24cqw 0 #172b4140;
+    }
+    #sound svg { width: 55%; height: 55%; pointer-events: none }
+    #sound[aria-pressed="true"] { color: #fff; background: #287766 }
+    #sound[aria-pressed="false"] .waves, #sound[aria-pressed="true"] .cross { display: none }
+    #sound:hover { filter: brightness(1.05) }
+    #sound:active { transform: translateY(2px) }
+    #actions button {
+      font-size: max(13px, 1.52cqw); padding: .74em 1.34em; line-height: 1.2;
+      box-shadow: 0 .24cqw 0 #172b414d;
+    }
+    #edit { display: flex; gap: .45em; align-items: center; background: #fff }
+    #edit svg { width: 1em; height: 1em }
+    #play, #apply { background: #273440; color: white }
+    #play::before {
+      display: inline-block; content: ""; margin-right: .6em;
+      border: .35em solid transparent; border-left: .56em solid #ffda55; border-right: 0;
+    }
+    #play:hover, #apply:hover { background: #384d5e }
+    #edit:hover { background: #fff7d4 }
+    button:active { transform: translateY(2px) }
+    button:focus-visible { outline: 3px solid #ed583a; outline-offset: 5px }
+    dialog {
+      width: min(414px, 92vw); max-height: 92dvh; padding: 26px;
+      border: 0; border-radius: 28px; color: inherit; background: #fffef9;
+      box-shadow: 0 14px 54px #17395635;
+    }
+    dialog::backdrop { background: #172e456b; backdrop-filter: blur(4px) }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 10px }
+    h1 { margin: 0; font-size: 23px; letter-spacing: -.04em }
+    #count { padding: 5px 12px; border-radius: 20px; background: #ffdf66; font-weight: 800 }
+    #hint { color: #566874; font-size: 14px; line-height: 1.55; margin: 12px 0 }
+    #items {
+      display: block; width: 100%; height: min(254px, 39dvh); resize: vertical;
+      background: white; border: 2px solid #dce8e5; border-radius: 16px;
+      padding: 13px 16px; font: inherit; font-size: 17px; line-height: 28px; color: inherit;
+    }
+    #items:focus { outline: 2px solid #339589; outline-offset: -2px }
+    #error { color: #ae382f; margin: 10px 0 0; font-size: 14px }
+    #error:empty { display: none }
+    .tools { margin: 6px 0 15px }
+    .tools button { padding: 7px 2px; background: none; font-size: 14px; color: #4f686c }
+    .tools button:hover { text-decoration: underline }
+    .buttons button { padding: 13px 0; flex: 1 }
+    #cancel { background: #eaf0f3 }
+    #apply { flex: 2 }
+    #apply:disabled { opacity: .45; cursor: not-allowed }
+    @media (max-width: 640px) {
+      #actions:not([hidden]) { bottom: -44px; gap: 9px }
+      .name { font-size: 2cqw }
+      #timer.result { font-size: 3cqw }
+    }
+    @media (max-height: 440px) {
+      #actions:not([hidden]) { bottom: 2%; left: auto; right: 2%; transform: none }
+      #sound { left: 2%; right: auto }
+      dialog { padding: 16px 22px }
+      #items { height: 30dvh }
+    }
+  </style>
+</head>
+<body>
+  <main aria-label="내꺼야! 8초 왕관 쟁탈전">
+    <div id="demo">
+      <video controls muted playsinline preload="none" poster="../preview.png"
+             src="../preview.mp4" aria-label="왕관 쟁탈전 예시 영상"></video>
+      <span>예시 영상 · 직접 뽑으려면 브라우저에서 열어 주세요</span>
+    </div>
+    <div id="stage">
+      <canvas aria-label="병아리 응원단과 함께하는 운동회 왕관 쟁탈전. 좌우로 드래그하면 시점이 바뀝니다."></canvas>
+      <button id="sleepy" type="button" aria-label="졸고 있는 병아리 깨우기"></button>
+      <button id="sound" type="button" aria-label="효과음" aria-pressed="false" title="효과음 켜기">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/>
+          <path class="cross" d="m16 9 6 6m0-6-6 6"/>
+          <path class="waves" d="M16 9a4.6 4.6 0 0 1 0 6m3-9a8.8 8.8 0 0 1 0 12"/>
+        </svg>
+      </button>
+      <div id="timer" role="timer">8.0</div>
+      <div id="actions">
+        <button id="edit" type="button" aria-haspopup="dialog">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true">
+            <path d="M2 4h.2M2 10h.2M2 16h.2M7 4h11M7 10h11M7 16h11"/>
+          </svg>항목 설정
+        </button>
+        <button id="play" type="button">뽑기 시작</button>
+      </div>
+    </div>
+  </main>
+  <dialog id="editor" aria-labelledby="editTitle">
+    <form>
+      <div class="row">
+        <h1 id="editTitle"><label for="items">항목 설정</label></h1>
+        <output id="count" for="items"></output>
+      </div>
+      <p id="hint">2~8개를 줄바꿈이나 쉼표로 구분해 주세요.<br>한 항목당 최대 12자까지 쓸 수 있어요.</p>
+      <textarea id="items" aria-describedby="hint error" spellcheck="false"
+                placeholder="예: 피자, 치킨, 초밥" autofocus></textarea>
+      <p id="error" role="alert"></p>
+      <div class="row tools">
+        <button id="example" type="button">예시 불러오기</button>
+        <button id="clear" type="button">모두 지우기</button>
+      </div>
+      <div class="row buttons">
+        <button id="cancel" type="button">취소</button>
+        <button id="apply" type="submit">적용하기</button>
+      </div>
+    </form>
+  </dialog>
+  <script src="preview.bundle.js"></script>
+</body>
+</html>

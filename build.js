@@ -1,0 +1,34 @@
+import { readFile, writeFile } from 'node:fs/promises';
+
+// Keep the preview portable: no server, import map, or CDN needed to open it.
+const sounds = {};
+for (const name of ['crown', 'bump', 'trip', 'peep']) {
+  sounds[name] = await readFile(`src/sounds/${name}.wav`, 'base64');
+}
+const build = await Bun.build({
+  entrypoints: ['src/main.js'],
+  define: { __SOUND_BANK__: JSON.stringify(sounds) },
+  target: 'browser',
+  format: 'iife',
+  minify: true,
+});
+if (!build.success) throw new AggregateError(build.logs, 'Preview build failed');
+const [page, license, bundle, still, demo] = await Promise.all([
+  readFile('src/preview.html', 'utf8'),
+  readFile('node_modules/three/LICENSE', 'utf8'),
+  build.outputs[0].text(),
+  readFile('preview.png', 'base64'),
+  readFile('preview.mp4', 'base64'),
+]);
+// All three entry points use the same compiled game.
+const code = `/*!\n${license}*/\n${bundle}`;
+await writeFile('src/preview.bundle.js', code);
+const game = page.replace('<script src="preview.bundle.js"></script>', () =>
+  `<script>${code.replaceAll(/<\/script/gi, '<\\/script')}</script>`);
+// Pages is served under /draw-game/. Leave the fallback video out of the initial HTML.
+await writeFile('index.html', game
+  .replace('../preview.png', './preview.png')
+  .replace('../preview.mp4', './preview.mp4'));
+await writeFile('preview.html', game
+  .replace('../preview.png', `data:image/png;base64,${still}`)
+  .replace('../preview.mp4', `data:video/mp4;base64,${demo}`));

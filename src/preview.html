@@ -24,30 +24,9 @@
     }
     #guide h1 { margin: 0; font-size: clamp(22px, 4vw, 30px); letter-spacing: -.05em }
     #guide p { margin: 10px 0 18px }
-    #guide a, #statistics a { color: #185d50; font-weight: 700; text-underline-offset: 3px }
-    #statistics {
-      padding: 14px 20px; font-size: 14px; text-align: center;
-      background: #fffdf3; line-height: 1.6; word-break: keep-all;
-    }
-    #statistics p { margin: 0 auto 8px; max-width: 650px }
-    #statistics summary:not([hidden]) {
-      display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
-      gap: 6px 14px; width: fit-content; margin: auto; cursor: pointer;
-    }
-    #statistics summary::-webkit-details-marker { display: none }
-    #statistics details[open] summary { margin-bottom: 12px }
-    #statistics summary span { color: #185d50; font-weight: 700; border-radius: 2em }
-    #statistics summary span, #statistics button { background: #e0f2d7; padding: 8px 18px; margin: 0 4px }
-    #statistics button[aria-pressed="true"] { color: white; background: #287766 }
-    #statistics-feedback:not(:empty) {
-      position: fixed; z-index: 3; top: 16px; left: 16px; max-width: calc(100% - 32px);
-      padding: 12px 18px; border-radius: 20px; background: #273440; color: #fff;
-      box-shadow: 0 3px 12px #172b4126; font-size: 14px; font-weight: 700;
-      pointer-events: none; word-break: keep-all;
-    }
+    #guide a { color: #185d50; font-weight: 700; text-underline-offset: 3px }
     @media (orientation: portrait) {
       #screen { height: max(60dvh, 56.25vw + 120px) }
-      #screen:has(#statistics) { height: max(78dvh, 56.25vw + 230px) }
     }
     #demo video { display: block; width: 100%; aspect-ratio: 16/9 }
     #demo span {

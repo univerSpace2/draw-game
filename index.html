@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; media-src 'self' data:; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com; media-src 'self' data:; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com; connect-src https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com">
   <meta name="robots" content="index,follow,max-image-preview:large">
   <title>내꺼야! 8초 랜덤 뽑기 게임 | 점심 메뉴·당번 정하기</title>
   <meta name="description" content="점심 메뉴부터 오늘의 당번까지, 후보를 2~8개 입력하고 랜덤으로 하나를 뽑아 보세요. 귀여운 동물들이 8초 동안 왕관을 뺏고 뺏기며 당첨자를 공개해요.">
@@ -17,6 +17,7 @@
   <meta property="og:image:alt" content="운동장에서 동물들이 왕관을 두고 다투는 내꺼야! 게임 화면">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="google-site-verification" content="troQXxg4ebPzx5Y5qApqI4ehMU2ARTFmL580bplbYQc">
+  <script defer src="./src/analytics.js" data-id="G-X5YW0WZWYN"></script>
   <style>
     * { box-sizing: border-box }
     body {
